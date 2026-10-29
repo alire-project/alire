@@ -12,6 +12,24 @@ PR [#2239](https://github.com/alire-project/alire/pull/2239)
 When Misstyping a command like `alr witg` instead of `alr with`, you will be
 informed of the nearest possible command
 
+### `alr build --toolchain` reports the tools a build will use
+
+PR [#2222](https://github.com/alire-project/alire/pull/2222)
+
+The tools selected with `alr toolchain` may be overridden by dependencies on
+specific compilers, and unselected tools are taken from the environment. The
+new `alr build --toolchain` switch reports, without building, which tools a
+build will actually use and where they come from:
+
+```
+$ alr build --toolchain
+CRATE        VERSION  DEPENDENCY     SOURCE
+gnat_native  16.2.1   gnat*          dependencies
+gprbuild     24.0.1                  global
+```
+
+See `alr help build` for details on the sources.
+
 ### Support for Git from Cygwin and MSYS2
 
 PR [#2186](https://github.com/alire-project/alire/pull/2186)
