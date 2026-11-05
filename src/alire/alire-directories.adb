@@ -237,6 +237,15 @@ package body Alire.Directories is
                raise Program_Error
                  with "cannot change attributes of non-existing file: " & Path;
             when Directory =>
+               --  attrib's output is not captured, as capturing uses a temp
+               --  file whose deletion comes back here. In an empty folder
+               --  there is nothing to change, and attrib would report on our
+               --  output that it finds nothing.
+
+               if Den.Walk.Ls (Path).Is_Empty then
+                  return;
+               end if;
+
                Trace.Debug ("Forcing writability of dir " & Path);
                OS_Lib.Subprocess.Checked_Spawn
                  ("attrib",
