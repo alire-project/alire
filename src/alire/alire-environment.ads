@@ -75,8 +75,7 @@ package Alire.Environment with Preelaborate is
    --  skip conflict checks at this time as definitive paths aren't yet known.
    --  The result is what to give to a process that must run in the context.
    --  Values are built on top of those in the environment of alr, which alr
-   --  itself never modifies (see Alire.OS_Lib.Subprocess), so hashes do not
-   --  depend on what was loaded before.
+   --  itself never modifies (see Alire.OS_Lib.Subprocess).
 
 private
 

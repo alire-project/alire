@@ -651,8 +651,6 @@ package body Alire.OS_Lib.Subprocess is
       Err_To_Out  : Boolean := False;
       Env         : Env_Map := No_Env) return GNAT.OS_Lib.Process_Id
    is
-      --  The child gets its environment when it is created, so the guard may
-      --  go out of scope as soon as the call returns.
       Guard : Env_Guard := Create (Env) with Unreferenced;
    begin
       return GNAT.OS_Lib.Non_Blocking_Spawn
