@@ -118,6 +118,9 @@ package body Alire.OS_Lib.Subprocess is
          for Name of This.Absent loop
             Vars.Clear (Name);
          end loop;
+      exception
+         when E : others =>
+            Alire.Utils.Finalize_Exception (E);
       end Finalize;
 
    end Env_Scope;
