@@ -39,10 +39,13 @@ package body Alr.Commands.Edit is
    -- Report_If_Not_Installed --
    -----------------------------
 
-   procedure Report_If_Not_Installed (Exec : String) is
+   procedure Report_If_Not_Installed
+     (Exec : String;
+      Env  : Alire.OS_Lib.Subprocess.Env_Map)
+   is
       LF : Character renames Latin_1.LF;
    begin
-      if Alire.OS_Lib.Subprocess.Locate_In_Path (Exec) = "" then
+      if Alire.OS_Lib.Subprocess.Locate_In_Path (Exec, Env) = "" then
          --  Executable not in PATH, report an error
          if Exec = "gnatstudio" or else Exec = "gnatstudio.exe" then
             Reportaise_Command_Failed
@@ -177,9 +180,16 @@ package body Alr.Commands.Edit is
 
       Cmd.Requires_Workspace;
 
-      Cmd.Root.Export_Build_Environment;
-
       declare
+         Build_Env : constant Alire.OS_Lib.Subprocess.Env_Map :=
+           Cmd.Root.Build_Env;
+         --  The editor has to see the build environment
+
+         procedure Check_Installed (Exec : String) is
+         begin
+            Report_If_Not_Installed (Exec, Build_Env);
+         end Check_Installed;
+
          Project_Files : constant AAA.Strings.Vector :=
            Cmd.Root.Release.Project_Files
              (Platforms.Current.Properties, With_Path => True);
@@ -192,7 +202,8 @@ package body Alr.Commands.Edit is
             Spawn.Settings_Command
               (Builtins.Editor_Cmd.Get,
                Format.For_Editor (Cmd.Root, Project_Files.First_Element),
-               Report_If_Not_Installed'Access);
+               Check_Installed'Access,
+               Env => Build_Env);
 
          elsif Cmd.Prj = null
            or else
@@ -210,7 +221,8 @@ package body Alr.Commands.Edit is
             Spawn.Settings_Command
               (Builtins.Editor_Cmd.Get,
                Format.For_Editor (Cmd.Root, Cmd.Prj.all),
-               Report_If_Not_Installed'Access);
+               Check_Installed'Access,
+               Env => Build_Env);
          end if;
       end;
    end Execute;

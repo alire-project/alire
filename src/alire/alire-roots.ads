@@ -11,6 +11,7 @@ with Alire.Dependencies.States;
 with Alire.Directories;
 limited with Alire.Environment;
 private with Alire.Lockfiles;
+with Alire.OS_Lib.Subprocess;
 with Alire.Paths;
 with Alire.Properties;
 with Alire.Releases.Containers;
@@ -99,8 +100,12 @@ package Alire.Roots is
    --  either because of an explicit dependency or with the actual toolchain
    --  configuration.
 
-   procedure Export_Build_Environment (This : in out Root);
-   --  Export the build environment (PATH, GPR_PROJECT_PATH) of the given root
+   function Build_Env (This : in out Root) return OS_Lib.Subprocess.Env_Map;
+   --  The build environment (PATH, GPR_PROJECT_PATH, ...) of the given root,
+   --  to be given to the processes that must run in it (gprbuild, actions,
+   --  the crate executables...). The environment of alr itself is never
+   --  modified, so this can be requested at any time. The value is kept until
+   --  the solution or the build configuration change.
 
    function Name (This : Root) return Crate_Name;
    --  Crate name of the root release
@@ -424,6 +429,11 @@ private
 
       Build_Hasher    : Builds.Hashes.Hasher;
       --  Used to compute the build hashes of releases in the solution
+
+      Build_Env_Cache : OS_Lib.Subprocess.Env_Map := OS_Lib.Subprocess.No_Env;
+      Has_Build_Env   : Boolean := False;
+      --  Environment for builds (see Build_Env). It depends on the same inputs
+      --  as the hashes, so it must be invalidated whenever these are.
 
       Pins            : Solutions.Solution;
       --  Closure of all pins that are recursively found
