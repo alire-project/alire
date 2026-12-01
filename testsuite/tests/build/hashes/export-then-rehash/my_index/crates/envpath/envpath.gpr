@@ -1,0 +1,4 @@
+project Envpath is
+   for Source_Dirs use ();
+   for Object_Dir use "obj";
+end Envpath;

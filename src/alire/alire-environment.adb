@@ -282,11 +282,10 @@ package body Alire.Environment is
                   Trace.Debug ("Skipping identical key value: "
                                & (+Key) & "=" & (+Value));
                   --  We can silently ignore the attempt to set to the same
-                  --  value. This is not ideal, but is more flexible for the
-                  --  cases where we may end exporting the same environment
-                  --  twice. Long-term, something like Boost.Process would be
-                  --  more robust to call subprocesses without pilfering our
-                  --  own environment.
+                  --  value. This is more flexible for the cases where the
+                  --  environment of alr already is the one to set, e.g. when
+                  --  it was launched from a shell that inherited a build
+                  --  environment from a previous alr invocation.
                elsif Check_Conflicts then
                   Raise_Checked_Error
                     (Errors.Wrap
@@ -340,17 +339,6 @@ package body Alire.Environment is
 
       return Result;
    end Compile;
-
-   ------------
-   -- Export --
-   ------------
-
-   procedure Export (This : Context) is
-   begin
-      for Var of This.Compile (Check_Conflicts => True) loop
-         OS_Lib.Setenv (+Var.Key, +Var.Value);
-      end loop;
-   end Export;
 
    -------------
    -- Get_All --

@@ -106,10 +106,15 @@ cd testsuite
 # On Windows, python3/pip3 don't explicitly exist. Also we don't need a venv.
 if [ "${OS:-}" == "Windows_NT" ]; then
     run_python=python
-    run_pip=pip
+    # Under Cygwin, a Cygwin python in /usr/bin shadows the Windows one that
+    # actions/setup-python installs, and has neither pip nor the testsuite
+    # dependencies. The testsuite needs the Windows one (it checks that
+    # platform.system() is "Windows"), whose location is in pythonLocation.
+    if [ "$(uname -o)" == "Cygwin" ] && [ -n "${pythonLocation:-}" ]; then
+        run_python="$(cygpath -u "$pythonLocation")/python"
+    fi
 else
     run_python=python3
-    run_pip=pip3
     # Some distros complain that we are trying to install packages globally,
     # e.g. latest Debian, so use a virtualenv:
     $run_python -m venv venv && . venv/bin/activate
@@ -118,9 +123,11 @@ fi
 echo PYTHON installing testsuite dependencies...
 
 echo "Python version: $($run_python --version)"
-echo "Pip version: $($run_pip --version)"
+echo "Pip version: $($run_python -m pip --version)"
 
-$run_pip install --upgrade -r requirements.txt
+# Always install with the interpreter that runs the tests, as a bare pip may
+# belong to another Python (e.g. a Windows one when running under Cygwin).
+$run_python -m pip install --upgrade -r requirements.txt
 echo Python search paths:
 $run_python -c "import sys; print('\n'.join(sys.path))"
 

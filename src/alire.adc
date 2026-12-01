@@ -4,3 +4,16 @@ pragma Restrictions (No_Dependence => Ada.Text_IO);
 --  strings in alr for a Latin-1 character and encodes it again, mangling any
 --  non-ASCII text. Use GNAT.IO or Trace for the console, and Wide_Wide_Text_IO
 --  or Alire.Utils.Text_Files (also Read_Lines/Write_Lines, raw) for files.
+
+pragma Restrictions (Max_Tasks => 0);
+--  (Not No_Tasking, which makes the units compiled with it crash against
+--  those compiled without it, such as dependencies.)
+--  Tasking is avoided for two reasons:
+--  1. Its runtime makes every program exit slower, which adds up in the
+--     testsuite, see CONTRIBUTING.md.
+--  2. Alire.OS_Lib.Subprocess gives each child process its environment by
+--     temporarily changing the one of alr around the spawn. That is only safe
+--     without tasks. If tasks are ever needed, that must be replaced by passing
+--     the environment explicitly when creating the child process (posix_spawn
+--     with envp, _spawnve, ...). The current solution is Ada-only and would
+--     need abandoning in that case.
