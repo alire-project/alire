@@ -16,7 +16,7 @@ repository; other repositories may have their own, which apply instead.
 ## A note on autonomous AI agents
 
 This page is for human contributors who are using AI as an assistant. AI
-agents operating directly on a repository follow additional rules, which 
+agents operating directly on a repository follow additional rules, which
 for this repository are in `/AGENTS.md`.
 
 ## Using AI for code
@@ -60,6 +60,10 @@ Maintainer bandwidth is limited, and the conversation around a change is where
 most of the value of code review lives. If that conversation is between an AI
 on one side and a human on the other, it stops being useful.
 
+Humans should use an `AI:` prefix when they want to explicitly and
+unequivocally address an AI they know is monitoring a discussion. Avoid
+"@" handles that may correspond to unrelated accounts.
+
 ## Disclose when AI was used
 
 If AI was used to generate a significant portion of an issue, PR, or the code
@@ -67,10 +71,14 @@ it contains, please say so in the submission. A short note in the PR
 description is enough, for example: "The initial implementation was drafted
 with Claude and then reviewed and edited by me."
 
-For PRs mainly written by AI, start the description with a "Human Summary"
-section, written by you in your own words, that explains the gist of the
-change and can be understood on its own. The rest of the description may be
-drafted by AI, but you must still read and edit it as described above.
+For issues and PRs mainly written by AI, start the description with a "Human
+Summary" section, written by you in your own words, that explains the gist of
+the issue or change and can be understood on its own. This summary should be
+sufficiently detailed to allow a maintainer to understand the issue or change
+and, preferably, to start reviewing a PR without needing to read the
+AI-generated text that follows. The rest of the description may be drafted by
+AI, but you must still read and edit it as described above. Trim the long,
+partly irrelevant analyses AI tools tend to produce.
 
 ## Co-authorship
 
@@ -111,6 +119,8 @@ AI:
 
 - **Verify that it is real**, ideally with a reproducer such as a test or a
   sequence of `alr` commands. Do not report what you could not confirm.
+- **Assess practical impact**, as AI tools sometimes flag issues that are
+  trivial or harmless in context.
 - **Include a fix if you can**, following the rest of this policy.
 - **Say what you could not verify.** If there is no reproducer, or a fix could
   not be built or tested, state it explicitly.
@@ -147,9 +157,9 @@ they may:
 - Review it at a lower priority or with extra scrutiny.
 - Ask you to explain the code in more detail, to rework it, or to split it
   into smaller pieces.
-- Close it without review. This is the expected outcome for AI slop, for PRs
-  mainly written by AI without a Human Summary, for undisclosed AI content,
-  and for large changes that were not discussed first.
+- Close it without review. This is the expected outcome for AI slop, for issues
+  or PRs mainly written by AI without a Human Summary, for undisclosed AI
+  content, and for large changes that were not discussed first.
 
 Contributors who repeatedly ignore this policy may be blocked from
 contributing to `alire-project` repositories.
