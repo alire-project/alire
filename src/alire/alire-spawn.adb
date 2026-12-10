@@ -1,6 +1,5 @@
 with Alire.Settings.Edit;
 with Alire_Early_Elaboration;
-with Alire.OS_Lib.Subprocess;
 
 with CLIC.User_Input;
 
@@ -13,17 +12,18 @@ package body Alire.Spawn is
    procedure Command
      (Cmd                 : String;
       Args                : AAA.Strings.Vector;
-      Understands_Verbose : Boolean := False)
+      Understands_Verbose : Boolean := False;
+      Env                 : Env_Map := No_Env)
    is
       Unused_Output : AAA.Strings.Vector;
    begin
       if Alire_Early_Elaboration.Switch_Q then
          Unused_Output :=
            Alire.OS_Lib.Subprocess.Checked_Spawn_And_Capture
-             (Cmd, Args, Understands_Verbose, Err_To_Out => True);
+             (Cmd, Args, Understands_Verbose, Err_To_Out => True, Env => Env);
       else
          Alire.OS_Lib.Subprocess.Checked_Spawn
-           (Cmd, Args, Understands_Verbose);
+           (Cmd, Args, Understands_Verbose, Env => Env);
       end if;
    end Command;
 
@@ -34,7 +34,8 @@ package body Alire.Spawn is
    procedure Settings_Command
      (Cmd          : String;
       Replacements : Alire.Formatting.Replacements;
-      Exec_Check   : access procedure (Exec : String) := null)
+      Exec_Check   : access procedure (Exec : String) := null;
+      Env          : Env_Map := No_Env)
    is
       Args          : AAA.Strings.Vector
          := Alire.OS_Lib.Subprocess.Split_Arguments (Cmd);
@@ -44,7 +45,7 @@ package body Alire.Spawn is
       if Exec_Check /= null then
          Exec_Check (Exec);
       end if;
-      if Alire.OS_Lib.Subprocess.Locate_In_Path (Exec) = "" then
+      if Alire.OS_Lib.Subprocess.Locate_In_Path (Exec, Env) = "" then
          Raise_Checked_Error ("'" & Exec & "' not available or not in PATH.");
       end if;
       Args.Delete_First;
@@ -52,18 +53,20 @@ package body Alire.Spawn is
          Replaced_Args.Append
            (Alire.Formatting.Format (Element, Replacements, False));
       end loop;
-      Command (Exec, Replaced_Args);
+      Command (Exec, Replaced_Args, Env => Env);
    end Settings_Command;
 
    --------------
    -- Gprbuild --
    --------------
 
-   procedure Gprbuild (Project_File : String; Extra_Args : AAA.Strings.Vector)
+   procedure Gprbuild (Project_File : String;
+                       Extra_Args   : AAA.Strings.Vector;
+                       Env          : Env_Map := No_Env)
    is
       use AAA.Strings;
    begin
-      if Alire.OS_Lib.Subprocess.Locate_In_Path ("gprbuild") = "" then
+      if Alire.OS_Lib.Subprocess.Locate_In_Path ("gprbuild", Env) = "" then
          Alire.Raise_Checked_Error
            ("Cannot locate "
             & TTY.Emph ("gprbuild")
@@ -79,7 +82,8 @@ package body Alire.Spawn is
                  "-p"  & -- Create missing obj, lib and exec dirs
                  "-P"  & Project_File &
                  Extra_Args,
-               Understands_Verbose => True);
+               Understands_Verbose => True,
+               Env                 => Env);
    end Gprbuild;
 
    ----------------
@@ -93,7 +97,8 @@ package body Alire.Spawn is
       Recursive    : Boolean;
       Quiet        : Boolean;
       Force        : Boolean := Alire.Force;
-      Extra_Args   : AAA.Strings.Vector := AAA.Strings.Empty_Vector)
+      Extra_Args   : AAA.Strings.Vector := AAA.Strings.Empty_Vector;
+      Env          : Env_Map := No_Env)
    is
       use AAA.Strings;
    begin
@@ -111,7 +116,8 @@ package body Alire.Spawn is
          & "--mode=usage" -- omit unwanted devel files
          & String'("--prefix=" & Prefix)
          & "-P" & Project_File
-         & Extra_Args
+         & Extra_Args,
+         Env => Env
         );
    end Gprinstall;
 

@@ -1,0 +1,13 @@
+name = "envuser"
+description = "Shared dependency whose build hash depends on envpath's"
+version = "1.0.0"
+licenses = "MIT"
+maintainers = ["example@example.com"]
+maintainers-logins = ["example"]
+project-files = ["envuser.gpr"]
+
+[[depends-on]]
+envpath = "^1.0"
+
+[origin]
+url = "file:../../../crates/envuser"

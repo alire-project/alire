@@ -222,7 +222,8 @@ package body Alr.Commands.Run is
                Trace.Detail ("...");
                Alire.OS_Lib.Subprocess.Spawn_Raw
                  (Target_Exes.First_Element,
-                  Alire.OS_Lib.Subprocess.Split_Arguments (Cmd.Args.all));
+                  Alire.OS_Lib.Subprocess.Split_Arguments (Cmd.Args.all),
+                  Env => Cmd.Root.Build_Env);
             end if;
          end;
       end;

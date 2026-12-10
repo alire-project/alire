@@ -133,8 +133,9 @@ package body Alr.Commands.Action is
                begin
                   Alire.Properties.Actions.Executor.Execute_Actions
                     (Rel,
-                     Env     => Cmd.Root.Environment,
-                     Moment  => Moment);
+                     Env       => Cmd.Root.Environment,
+                     Moment    => Moment,
+                     Child_Env => Cmd.Root.Build_Env);
                exception
                   when Alire.Properties.Actions.Action_Failed =>
                      Reportaise_Command_Failed

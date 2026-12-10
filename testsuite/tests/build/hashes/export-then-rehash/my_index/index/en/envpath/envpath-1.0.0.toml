@@ -1,0 +1,13 @@
+name = "envpath"
+description = "Shared dependency that appends a crate-relative path to a variable"
+version = "1.0.0"
+licenses = "MIT"
+maintainers = ["example@example.com"]
+maintainers-logins = ["example"]
+project-files = ["envpath.gpr"]
+
+[environment]
+ENVPATH_LIB.append = "${CRATE_ROOT}/lib"
+
+[origin]
+url = "file:../../../crates/envpath"

@@ -1,6 +1,7 @@
 with AAA.Strings;
 
 with Alire.Formatting;
+with Alire.OS_Lib.Subprocess;
 with Alire.Releases;
 
 package Alire.Spawn is
@@ -8,17 +9,27 @@ package Alire.Spawn is
    --  Encapsulates all external spawns
    --  Any of those may raise Command_Failed or GNAT.OS_Lib exceptions
 
+   --  Subprograms that take an Env provide the child process with that
+   --  environment (see Alire.OS_Lib.Subprocess), e.g., the one resulting from
+   --  Roots.Build_Env. The environment of alr itself is never modified.
+
+   subtype Env_Map is Alire.OS_Lib.Subprocess.Env_Map;
+
+   No_Env : Env_Map renames Alire.OS_Lib.Subprocess.No_Env;
+
    procedure Command
      (Cmd                 : String;
       Args                : AAA.Strings.Vector;
-      Understands_Verbose : Boolean := False);
+      Understands_Verbose : Boolean := False;
+      Env                 : Env_Map := No_Env);
    --  Adds -v if understands in Debug log level
    --  Summary is shown after process successful end, if Log_Level = Info
 
    procedure Settings_Command
      (Cmd          : String;
       Replacements : Alire.Formatting.Replacements;
-      Exec_Check   : access procedure (Exec : String) := null);
+      Exec_Check   : access procedure (Exec : String) := null;
+      Env          : Env_Map := No_Env);
    --  Launches a command from a string, according to the conventions used by
    --  commands configurable with `alr settings`.
    --
@@ -31,7 +42,8 @@ package Alire.Spawn is
 
    procedure Gprbuild
      (Project_File  : String;
-      Extra_Args    : AAA.Strings.Vector);
+      Extra_Args    : AAA.Strings.Vector;
+      Env           : Env_Map := No_Env);
    --  Launches gprbuild for the building of a crate.
    --  Extra args can be -Xblah detected from command-line.
 
@@ -42,7 +54,8 @@ package Alire.Spawn is
       Recursive    : Boolean;
       Quiet        : Boolean;
       Force        : Boolean := Alire.Force;
-      Extra_Args   : AAA.Strings.Vector := AAA.Strings.Empty_Vector);
+      Extra_Args   : AAA.Strings.Vector := AAA.Strings.Empty_Vector;
+      Env          : Env_Map := No_Env);
    --  Launches
    --  gprinstall [-f] -m -p [-r] \
    --             --mode=usage -P Project_File --prefix=Prefix -- Extra_Args \
