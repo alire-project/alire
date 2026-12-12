@@ -40,6 +40,14 @@ package Alire.Directories is
    function Full_Name (Path : Any_Path) return String
                        renames Ada.Directories.Full_Name;
 
+   function Canonical_GNAT_Dir (Dir : Any_Path) return String
+   is (GNAT.OS_Lib.Normalize_Pathname (Dir, Case_Sensitive => False)
+       & GNAT.OS_Lib.Directory_Separator);
+   --  Dir as the GNAT tools give it: absolute, with links resolved, and in
+   --  lower case where file names are case-insensitive (macOS, Windows). With
+   --  a trailing separator, so that a prefix check finds Dir and the folders
+   --  below it. Paths given by those tools are compared only in this form.
+
    function Detect_Root_Path (Starting_At : Absolute_Path := Current)
                               return String;
    --  Return either the valid enclosing root folder, or ""
