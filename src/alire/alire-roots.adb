@@ -36,6 +36,18 @@ package body Alire.Roots is
 
    use type UString;
 
+   -----------------------------
+   -- Invalidate_Build_Hashes --
+   -----------------------------
+
+   procedure Invalidate_Build_Hashes (This : in out Root) is
+   begin
+      This.Build_Hasher.Clear;
+      This.Has_Build_Env := False;
+   end Invalidate_Build_Hashes;
+   --  To be called whenever something that affects build hashes changes (and
+   --  hence the build environment, which includes the build directories).
+
    ----------------
    -- Stop_Build --
    ----------------
@@ -102,9 +114,8 @@ package body Alire.Roots is
       --  dependencies, will also generate any missing configs not generated
       --  during sync, such as for linked releases and the root release.
 
-      --  Set the environment to be used during build
-
-      This.Export_Build_Environment;
+      --  The environment to be used during build (Build_Env) is computed when
+      --  first needed, and passed to the processes that need it.
    end Build_Prepare;
 
    -----------
@@ -188,7 +199,8 @@ package body Alire.Roots is
 
                   Spawn.Gprbuild (This.Release_Base (Release.Name, For_Build)
                                   / Gpr_File,
-                                  Extra_Args => Cmd_Args);
+                                  Extra_Args => Cmd_Args,
+                                  Env        => This.Build_Env);
 
                   Current := Current + 1;
                end loop;
@@ -454,7 +466,8 @@ package body Alire.Roots is
                            Recursive    => False,
                            Quiet        => True,
                            Force        => (Force or else
-                                              Action in Reinstall | Replace));
+                                              Action in Reinstall | Replace),
+                           Env          => This.Build_Env);
 
                         --  Say something if after installing a crate it
                         --  leaves no trace in the prefix. This is the
@@ -505,10 +518,6 @@ package body Alire.Roots is
          Assert (This.Build (Cmd_Args         => AAA.Strings.Empty_Vector,
                              Build_All_Deps   => True),
                  Or_Else => "Build failed, cannot perform installation");
-      end if;
-
-      if not Build then
-         This.Export_Build_Environment;
       end if;
 
       --  Traverse dependencies in proper order just in case this has some
@@ -619,7 +628,7 @@ package body Alire.Roots is
    begin
       This.Load_Configuration;
       This.Configuration.Set_Build_Profile (Crate, Profile);
-      This.Build_Hasher.Clear;
+      This.Invalidate_Build_Hashes;
    end Set_Build_Profile;
 
    ------------------------
@@ -662,7 +671,7 @@ package body Alire.Roots is
          end if;
       end loop;
 
-      This.Build_Hasher.Clear;
+      This.Invalidate_Build_Hashes;
    end Set_Build_Profiles;
 
    ----------------------------
@@ -1210,21 +1219,30 @@ package body Alire.Roots is
       return Optional_Root.Value;
    end Load_Root;
 
-   ------------------------------
-   -- Export_Build_Environment --
-   ------------------------------
+   ---------------
+   -- Build_Env --
+   ---------------
 
-   procedure Export_Build_Environment (This : in out Root) is
-      CWD : Directories.Guard (Directories.Enter (Path (This)))
-        with Unreferenced;
-      --  Required as this function gets called sometimes directly from
-      --  commands that may not have relocated to the crate root.
-
-      Context : Alire.Environment.Context;
+   function Build_Env (This : in out Root) return OS_Lib.Subprocess.Env_Map
+   is
    begin
-      Alire.Environment.Loading.Load (Context, This);
-      Context.Export;
-   end Export_Build_Environment;
+      if not This.Has_Build_Env then
+         declare
+            CWD : Directories.Guard (Directories.Enter (Path (This)))
+              with Unreferenced;
+            --  Required as this function gets called sometimes directly from
+            --  commands that may not have relocated to the crate root.
+
+            Context : Alire.Environment.Context;
+         begin
+            Alire.Environment.Loading.Load (Context, This);
+            This.Build_Env_Cache := Context.Get_All (Check_Conflicts => True);
+            This.Has_Build_Env   := True;
+         end;
+      end if;
+
+      return This.Build_Env_Cache;
+   end Build_Env;
 
    -------------------------
    -- Print_Nested_Crates --
@@ -1361,7 +1379,7 @@ package body Alire.Roots is
       This.Cached_Solution.Set (Solution, This.Lock_File);
 
       --  Invalidate hashes as the new solution may contain new releases
-      This.Build_Hasher.Clear;
+      This.Invalidate_Build_Hashes;
    end Set;
 
    --------------
@@ -1384,7 +1402,7 @@ package body Alire.Roots is
    begin
       --  Clear hashes in case of manifest change
       if not Result.Reused then
-         This.Build_Hasher.Clear;
+         This.Invalidate_Build_Hashes;
       end if;
 
       return Result.Element;
@@ -1420,6 +1438,8 @@ package body Alire.Roots is
       Cached_Solution => <>,
       Configuration   => <>,
       Build_Hasher    => <>,
+      Build_Env_Cache => <>,
+      Has_Build_Env   => False,
       Pins            => <>,
       Lockfile        => <>,
       Manifest        => <>);

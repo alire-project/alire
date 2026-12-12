@@ -45,10 +45,6 @@ package Alire.Environment with Preelaborate is
    procedure Prepend (This : in out Context; Name, Value, Origin : String);
    --  Prepend a value to a variable in the context
 
-   procedure Export (This : Context);
-   --  Export the environment variables built from the variables previously
-   --  loaded and defined in the context to the OS.
-
    procedure Print_Shell (This : Context; Kind : Platforms.Shells);
    --  Print the shell commands that can be used to export the environment
    --  variables.
@@ -77,6 +73,9 @@ package Alire.Environment with Preelaborate is
    --  Build a map for all variables in the solution (both GPR and
    --  environment). Since this is used during hash computation, we must
    --  skip conflict checks at this time as definitive paths aren't yet known.
+   --  The result is what to give to a process that must run in the context.
+   --  Values are built on top of those in the environment of alr, which alr
+   --  itself never modifies (see Alire.OS_Lib.Subprocess).
 
 private
 

@@ -151,7 +151,8 @@ package body Alr.Commands.Clean is
                                    "-r" &
                                    "-P" & Gpr_File &
                                    Args,
-                                 Understands_Verbose => True);
+                                 Understands_Verbose => True,
+                                 Env                 => Cmd.Root.Build_Env);
 
             --  To preserve varying behavior of gprclean across versions, we
             --  delete empty dirs within an `obj` folder in the project file

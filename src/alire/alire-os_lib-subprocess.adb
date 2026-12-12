@@ -1,3 +1,5 @@
+with Ada.Environment_Variables;
+with Ada.Finalization;
 with Ada.Strings.Maps;
 
 with Alire.Directories;
@@ -9,7 +11,6 @@ with AnsiAda; use AnsiAda;
 with CLIC.TTY;
 
 with GNAT.IO;
-with GNAT.OS_Lib;
 
 package body Alire.OS_Lib.Subprocess is
 
@@ -25,7 +26,8 @@ package body Alire.OS_Lib.Subprocess is
      (Command             : String;
       Arguments           : AAA.Strings.Vector;
       Understands_Verbose : Boolean := False;
-      Dim_Output          : Boolean := True)
+      Dim_Output          : Boolean := True;
+      Env                 : Env_Map := No_Env)
       return Integer;
 
    function Spawn_And_Capture
@@ -33,12 +35,99 @@ package body Alire.OS_Lib.Subprocess is
       Command             : String;
       Arguments           : AAA.Strings.Vector;
       Understands_Verbose : Boolean := False;
-      Err_To_Out          : Boolean := False)
+      Err_To_Out          : Boolean := False;
+      Env                 : Env_Map := No_Env)
       return Integer;
    --  Returns output as vector of strings
    --  Even if exception raised, Output will be filled-in
 
    function Get_Privilege_Tool return String;
+
+   ---------------
+   -- Env_Guard --
+   ---------------
+
+   --  The environment of a child process is applied by temporarily setting
+   --  variables in this very process, from which children inherit, and by
+   --  restoring them when the guard goes out of scope. This is only safe in a
+   --  program that has no tasks, which is enforced by the restriction
+   --  Max_Tasks => 0 in alire.adc. If tasking is ever needed, this must be
+   --  replaced by passing the environment explicitly to the OS call that
+   --  creates the child process (posix_spawn with envp, _spawnve, ...).
+
+   package Env_Scope is
+      --  In a package so the primitive Finalize is dispatching
+
+      type Env_Guard is limited private;
+
+      function Create (Env : Env_Map) return Env_Guard;
+      --  Set the variables in Env, until the returned guard goes out of scope
+
+   private
+
+      type Env_Guard is new Ada.Finalization.Limited_Controlled with record
+         Saved  : AAA.Strings.Map;
+         --  Previous values of the variables that were defined
+         Absent : AAA.Strings.Set;
+         --  Variables that were not defined
+      end record;
+
+      overriding procedure Finalize (This : in out Env_Guard);
+      --  Undo the effects of Create
+   end Env_Scope;
+
+   package body Env_Scope is
+
+      ------------
+      -- Create --
+      ------------
+
+      function Create (Env : Env_Map) return Env_Guard is
+         package Vars renames Ada.Environment_Variables;
+      begin
+         return This : Env_Guard do
+            --  If this fails midway, the return object is finalized, so
+            --  whatever was set so far is undone.
+            for Pos in Env.Iterate loop
+               declare
+                  Name : constant String := AAA.Strings.Maps.Key (Pos);
+               begin
+                  --  Remember before changing
+                  if Vars.Exists (Name) then
+                     This.Saved.Include (Name, Vars.Value (Name));
+                  else
+                     This.Absent.Include (Name);
+                  end if;
+
+                  Vars.Set (Name, AAA.Strings.Maps.Element (Pos));
+               end;
+            end loop;
+         end return;
+      end Create;
+
+      --------------
+      -- Finalize --
+      --------------
+
+      overriding procedure Finalize (This : in out Env_Guard) is
+         package Vars renames Ada.Environment_Variables;
+      begin
+         for Pos in This.Saved.Iterate loop
+            Vars.Set (AAA.Strings.Maps.Key (Pos),
+                      AAA.Strings.Maps.Element (Pos));
+         end loop;
+
+         for Name of This.Absent loop
+            Vars.Clear (Name);
+         end loop;
+      exception
+         when E : others =>
+            Alire.Utils.Finalize_Exception (E);
+      end Finalize;
+
+   end Env_Scope;
+
+   use Env_Scope;
 
    ----------------------
    -- To_Argument_List --
@@ -85,8 +174,10 @@ package body Alire.OS_Lib.Subprocess is
    -- Locate_In_Path --
    --------------------
 
-   function Locate_In_Path (Name : String) return String is
+   function Locate_In_Path (Name : String;
+                            Env  : Env_Map := No_Env) return String is
       use GNAT.OS_Lib;
+      Guard  : Env_Guard := Create (Env) with Unreferenced;
       Target : GNAT.OS_Lib.String_Access := Locate_Exec_On_Path (Name);
    begin
       if Target /= null then
@@ -257,7 +348,8 @@ package body Alire.OS_Lib.Subprocess is
       Arguments           : AAA.Strings.Vector;
       Understands_Verbose : Boolean := False;
       Dim_Output          : Boolean := True;
-      Run_Privileged      : Boolean := False)
+      Run_Privileged      : Boolean := False;
+      Env                 : Env_Map := No_Env)
    is
       Needs_Privileged  : constant Boolean :=
                       Run_Privileged
@@ -275,7 +367,7 @@ package body Alire.OS_Lib.Subprocess is
       Exit_Code   : constant Integer :=
                       Spawn
                         (Actual_Cmd, Actual_Args,
-                         Understands_Verbose, Dim_Output);
+                         Understands_Verbose, Dim_Output, Env);
    begin
       if Exit_Code /= 0 then
          Raise_Checked_Error
@@ -293,7 +385,8 @@ package body Alire.OS_Lib.Subprocess is
       Arguments           : AAA.Strings.Vector;
       Understands_Verbose : Boolean := False;
       Err_To_Out          : Boolean := False;
-      Valid_Exit_Codes    : Code_Array := (1 => 0)) return AAA.Strings.Vector
+      Valid_Exit_Codes    : Code_Array := (1 => 0);
+      Env                 : Env_Map := No_Env) return AAA.Strings.Vector
    is
       Output    : AAA.Strings.Vector;
       Exit_Code : constant Integer :=
@@ -302,7 +395,8 @@ package body Alire.OS_Lib.Subprocess is
                        Command             => Command,
                        Arguments           => Arguments,
                        Understands_Verbose => Understands_Verbose,
-                       Err_To_Out          => Err_To_Out);
+                       Err_To_Out          => Err_To_Out,
+                       Env                 => Env);
    begin
       if (for some Code of Valid_Exit_Codes => Exit_Code = Code) then
          Trace.Debug ("Command exited with valid code:" & Exit_Code'Img);
@@ -326,13 +420,15 @@ package body Alire.OS_Lib.Subprocess is
       Arguments           : AAA.Strings.Vector;
       Output              : in out AAA.Strings.Vector;
       Understands_Verbose : Boolean := False;
-      Err_To_Out          : Boolean := False) return Integer
+      Err_To_Out          : Boolean := False;
+      Env                 : Env_Map := No_Env) return Integer
    is (Spawn_And_Capture
        (Output              => Output,
         Command             => Command,
         Arguments           => Arguments,
         Understands_Verbose => Understands_Verbose,
-        Err_To_Out          => Err_To_Out));
+        Err_To_Out          => Err_To_Out,
+        Env                 => Env));
 
    ---------------------
    -- Unchecked_Spawn --
@@ -342,21 +438,26 @@ package body Alire.OS_Lib.Subprocess is
      (Command             : String;
       Arguments           : AAA.Strings.Vector;
       Understands_Verbose : Boolean := False;
-      Dim_Output          : Boolean := True) return Integer
-   is (Spawn (Command, Arguments, Understands_Verbose, Dim_Output));
+      Dim_Output          : Boolean := True;
+      Env                 : Env_Map := No_Env) return Integer
+   is (Spawn (Command, Arguments, Understands_Verbose, Dim_Output, Env));
 
    ---------------
    -- Spawn_Raw --
    ---------------
 
    procedure Spawn_Raw (Command   : String;
-                        Arguments : AAA.Strings.Vector)
+                        Arguments : AAA.Strings.Vector;
+                        Env       : Env_Map := No_Env)
    is
       Code : Integer;
    begin
       Trace.Detail ("Spawning: " & Image (Command, Arguments));
 
       declare
+         Guard : Env_Guard := Create (Env) with Unreferenced;
+         --  Covers also the location of the executable
+
          Full_Path : constant String :=
                        Alire.OS_Lib.Subprocess.Locate_In_Path (Command);
          Parsed_Arguments : constant GNAT.OS_Lib.Argument_List_Access
@@ -384,7 +485,8 @@ package body Alire.OS_Lib.Subprocess is
      (Command             : String;
       Arguments           : AAA.Strings.Vector;
       Understands_Verbose : Boolean := False;
-      Dim_Output          : Boolean := True)
+      Dim_Output          : Boolean := True;
+      Env                 : Env_Map := No_Env)
       return Integer
    is
       use GNAT.OS_Lib;
@@ -430,6 +532,9 @@ package body Alire.OS_Lib.Subprocess is
       Dim (On);
 
       declare
+         Guard : Env_Guard := Create (Env) with Unreferenced;
+         --  Covers also the location of the executable
+
          Full_Path : constant String := Locate_In_Path (Command);
       begin
          if Full_Path = "" then
@@ -464,7 +569,8 @@ package body Alire.OS_Lib.Subprocess is
       Command             : String;
       Arguments           : AAA.Strings.Vector;
       Understands_Verbose : Boolean := False;
-      Err_To_Out          : Boolean := False)
+      Err_To_Out          : Boolean := False;
+      Env                 : Env_Map := No_Env)
      return Integer
    is
       use GNAT.OS_Lib;
@@ -508,6 +614,9 @@ package body Alire.OS_Lib.Subprocess is
       end loop;
 
       declare
+         Guard : Env_Guard := Create (Env) with Unreferenced;
+         --  Covers also the location of the executable
+
          Full_Path : constant String := Locate_In_Path (Command);
       begin
          if Full_Path = "" then
@@ -565,4 +674,25 @@ package body Alire.OS_Lib.Subprocess is
       Trace.Info ("No sudo or doas installed or found");
       return "";
    end Get_Privilege_Tool;
+
+   ------------------------
+   -- Non_Blocking_Spawn --
+   ------------------------
+
+   function Non_Blocking_Spawn
+     (Program     : Any_Path;
+      Args        : GNAT.OS_Lib.Argument_List;
+      Output_File : String;
+      Err_To_Out  : Boolean := False;
+      Env         : Env_Map := No_Env) return GNAT.OS_Lib.Process_Id
+   is
+      Guard : Env_Guard := Create (Env) with Unreferenced;
+   begin
+      return GNAT.OS_Lib.Non_Blocking_Spawn
+        (Program_Name => Program,
+         Args         => Args,
+         Output_File  => Output_File,
+         Err_To_Out   => Err_To_Out);
+   end Non_Blocking_Spawn;
+
 end Alire.OS_Lib.Subprocess;

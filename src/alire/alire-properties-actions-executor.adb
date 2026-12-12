@@ -1,7 +1,6 @@
 with Alire.Directories;
 with Alire.Errors;
 with Alire.Flags;
-with Alire.OS_Lib.Subprocess;
 with Alire.Properties.Actions.Runners;
 with Alire.Roots;
 with Alire.Utils.TTY;
@@ -34,9 +33,10 @@ package body Alire.Properties.Actions.Executor is
       end if;
 
       Execute_Actions
-        (Release => Rel,
-         Env     => Root.Environment,
-         Moment  => Moment);
+        (Release   => Rel,
+         Env       => Root.Environment,
+         Moment    => Moment,
+         Child_Env => Root.Build_Env);
 
       if Moment = Post_Fetch then
          Flags.Post_Fetch (CWD).Mark_Done;
@@ -63,7 +63,8 @@ package body Alire.Properties.Actions.Executor is
       Err_To_Out : Boolean;
       Code       : out Integer;
       Output     : out AAA.Strings.Vector;
-      Prefix     : AAA.Strings.Vector := AAA.Strings.Empty_Vector)
+      Prefix     : AAA.Strings.Vector := AAA.Strings.Empty_Vector;
+      Child_Env  : OS_Lib.Subprocess.Env_Map := OS_Lib.Subprocess.No_Env)
    is
       use Directories;
       use OS_Lib;
@@ -80,7 +81,7 @@ package body Alire.Properties.Actions.Executor is
    begin
       Code := 0;
 
-      if Alire.OS_Lib.Locate_Exec_On_Path (Exec) = "" and then
+      if Subprocess.Locate_In_Path (Exec, Child_Env) = "" and then
         not GNAT.OS_Lib.Is_Executable_File (Exec)
       then
          Raise_Checked_Error
@@ -96,12 +97,14 @@ package body Alire.Properties.Actions.Executor is
             Arguments           => Cmd.Tail,
             Output              => Output,
             Understands_Verbose => False,
-            Err_To_Out          => Err_To_Out);
+            Err_To_Out          => Err_To_Out,
+            Env                 => Child_Env);
       else
          Code := Subprocess.Unchecked_Spawn
            (Command             => Cmd.First_Element,
             Arguments           => Cmd.Tail,
-            Understands_Verbose => False);
+            Understands_Verbose => False,
+            Env                 => Child_Env);
       end if;
    end Execute_Run;
 
@@ -109,9 +112,11 @@ package body Alire.Properties.Actions.Executor is
    -- Execute_Actions --
    ---------------------
 
-   procedure Execute_Actions (Release : Releases.Release;
-                              Env     : Properties.Vector;
-                              Moment  : Moments)
+   procedure Execute_Actions
+     (Release   : Releases.Release;
+      Env       : Properties.Vector;
+      Moment    : Moments;
+      Child_Env : OS_Lib.Subprocess.Env_Map := OS_Lib.Subprocess.No_Env)
    is
       Code          : Integer  := 0;
       Unused_Output : AAA.Strings.Vector;
@@ -124,7 +129,8 @@ package body Alire.Properties.Actions.Executor is
          Capture    => False,
          Err_To_Out => False,
          Code       => Code,
-         Output     => Unused_Output);
+         Output     => Unused_Output,
+         Child_Env  => Child_Env);
 
       if Code /= 0 then
          raise Action_Failed with
@@ -155,7 +161,8 @@ package body Alire.Properties.Actions.Executor is
       Err_To_Out : Boolean;
       Code       : out Integer;
       Output     : out AAA.Strings.Vector;
-      Prefix     : AAA.Strings.Vector := AAA.Strings.Empty_Vector)
+      Prefix     : AAA.Strings.Vector := AAA.Strings.Empty_Vector;
+      Child_Env  : OS_Lib.Subprocess.Env_Map := OS_Lib.Subprocess.No_Env)
    is
       use AAA.Strings;
       Now : Releases.Moment_Array := (others => False);
@@ -190,7 +197,8 @@ package body Alire.Properties.Actions.Executor is
                       Err_To_Out => Err_To_Out,
                       Code       => Code,
                       Output     => Output,
-                      Prefix     => Prefix);
+                      Prefix     => Prefix,
+                      Child_Env  => Child_Env);
 
          if Code /= 0 then
             if Capture then

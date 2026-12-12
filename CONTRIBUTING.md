@@ -123,12 +123,18 @@ git repository at GitHub, named the "community index".
   `Alire.TOML_Load.Read_File` rather than `TOML.File_IO.Load_File`, which
   detects the end of the file by handling an exception.
 
-- For as long as it is feasible, do not use Ada tasks anywhere in `alr` (nor
-  in its dependencies). A single task declaration links in the tasking runtime,
-  whose finalization sleeps for 10 ms at every program exit, and the testsuite
-  runs `alr` thousands of times. Without the tasking runtime, `alr --version`
-  runs in about 12 ms instead of 30 ms. To check,
-  `nm bin/alr | grep finalize_global_tasks` must find nothing.
+- Do not use Ada tasks anywhere in `alr` (nor in its dependencies). Current
+  environment passing to child processes requires a single-threaded `alr`.
+  Also, from an optimization POV, a single task declaration links in the
+  tasking runtime, whose finalization sleeps for 10 ms at every program exit,
+  and the testsuite runs `alr` thousands of times. Without the tasking runtime,
+  `alr --version` runs in about 12 ms instead of 30 ms. To check,
+  `nm bin/alr | grep finalize_global_tasks` must find nothing. This is enforced
+  with `pragma Restrictions (Max_Tasks => 0)` in `/src/alire.adc`. This
+  restriction may be dropped in the future if a powerful-enough reason arises,
+  but it would require rewriting the environment passing in a
+  platform-dependent way, plus study what to do about the extra latency on
+  exit.
 
 ## Pull-request Checklist
 

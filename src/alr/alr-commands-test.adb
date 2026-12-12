@@ -56,7 +56,8 @@ package body Alr.Commands.Test is
             Capture    => False,
             Err_To_Out => False,
             Code       => Success,
-            Output     => Output);
+            Output     => Output,
+            Child_Env  => Root.Build_Env);
       end if;
 
       if Success = 0 then

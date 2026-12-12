@@ -14,6 +14,7 @@ with AAA.Enum_Tools;
 with Alire_Early_Elaboration;
 with Alire.Directories; use Alire.Directories;
 with Alire.OS_Lib;
+with Alire.OS_Lib.Subprocess;
 with Alire.Paths;
 with Alire.Settings.Builtins;
 with Alire.TOML_Keys;
@@ -735,7 +736,9 @@ package body Alire.Test.Runner is
    -------------------
 
    procedure Run_All_Tests
-     (Root : Roots.Root; Test_Cases : Test_Case_Vector; Jobs : Positive)
+     (Root       : in out Roots.Root;
+      Test_Cases : Test_Case_Vector;
+      Jobs       : Positive)
    is
       CR : Character renames Latin_1.CR;
       use GNAT.OS_Lib;
@@ -781,6 +784,9 @@ package body Alire.Test.Runner is
 
       Crate_Prefix : constant String := Root_Prefix (Root);
 
+      Build_Env : constant OS_Lib.Subprocess.Env_Map := Root.Build_Env;
+      --  Tests run in the build environment of the tests crate
+
       ----------------
       -- Spawn_Test --
       ----------------
@@ -819,11 +825,12 @@ package body Alire.Test.Runner is
          end if;
 
          Pid :=
-           Non_Blocking_Spawn
+           OS_Lib.Subprocess.Non_Blocking_Spawn
              (Root.Path / "bin" / Exe_Name,
               Args,
               Out_Filename,
-              Err_To_Out => True);
+              Err_To_Out => True,
+              Env        => Build_Env);
          if Pid = Invalid_Pid then
             Driver.Fail
               (Full_Print_Name,
