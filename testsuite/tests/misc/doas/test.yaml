@@ -1,0 +1,7 @@
+driver: docker-wrapper
+build_mode: both
+control:
+    - [SKIP, "skip_docker", "This is Docker-only"]
+    - [SKIP, "skip_unix",   "This is Unix-only"]
+indexes:
+    native_index : {}
