@@ -6,16 +6,18 @@ FROM ghcr.io/alire-project/docker/gnat:ubuntu-lts
 
 RUN useradd -m -s /bin/bash user && \
     chown user:user /home/user && \
-    echo "user ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+    echo "user ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers && \
+    echo "permit nopass keepenv user" >> /etc/doas.conf
 # We need sudo permission to run `unshare`
 
 RUN apt-get update && apt-get install -y \
     gnat \
     gprbuild \
-    libcap2-bin     # for `setcap` \
+    libcap2-bin \
     rsync \
     sudo \
-    util-linux      # for `unshare`
+    opendoas \
+    util-linux 
 
 # Use parent testsuite python packages here too, as they are potential imports
 # of the drivers and helpers that may be needed in the wrapped test.
