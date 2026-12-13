@@ -100,6 +100,12 @@ jobs:
         cache: pip # Downloads only; the test script installs into its own venv
         cache-dependency-path: testsuite/requirements.txt
 
+    # Since image 20261207, Windows runners have no unzip. Some tests hide
+    # msys2 from alr, which then needs unzip in the PATH
+    - name: Install unzip (Windows)
+      if: runner.os == 'Windows'
+      run: choco install unzip --no-progress -y
+
     # The test script itself will build alr
 
     - name: Run test script
