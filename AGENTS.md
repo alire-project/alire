@@ -32,3 +32,37 @@ repository.
   `ALIRE_TESTSUITE_DISABLE_DOCKER` skips tests that need Docker.
 - Tests run twice by default, once with sandboxed and once with shared builds
   (see the `build_mode` key in `test.yaml` and `/testsuite/README.md`).
+
+## Pull requests, issues, commits and GitHub
+
+These rules complement the contributor policy in `/AI_POLICY.md`, which also
+applies to the human you are working for.
+
+- Do not open a PR without the approval and active involvement of the human
+  responsible for it, who writes the "Human Summary" (see below) and curates
+  the description. Always open a PR as draft, and do not impersonate a human
+  in the "Human Summary". Mark a PR ready for review only if directly
+  instructed by that human, once the "Human Summary" is filled out and the
+  rest of the description has been reviewed.
+- Prefix every pull request title with `[AI]`, followed by the usual
+  conventional-commit type, e.g. `[AI] fix: escape printenv output`.
+- Follow the PR template (`/.github/PULL_REQUEST_TEMPLATE.md`): leave the
+  "Human Summary" at the top empty for the human to fill out (see
+  `/AI_POLICY.md`), and put your description of the changes in the
+  AI-generated section after the checklist.
+- Do not reply to comments unless they are explicitly addressed to you
+  (they address the AI directly, use the `AI:` prefix, or a human asks
+  you to reply). We do not want humans talking to AIs unwillingly or
+  inadvertently.
+- Do not add `Co-authored-by:` or similar trailers crediting yourself or any
+  other AI tool to commits, even if your tool does so by default. The human is
+  the author (see Co-authorship in `/AI_POLICY.md`).
+- Never create GitHub issues, neither with `gh issue create` nor with any MCP
+  tool. Filing an issue is a human decision: if you believe one should exist,
+  give the proposed title and body to the human and let them file it in their
+  own words. Commenting on and updating existing issues remains allowed. Keep
+  comments and updates concise and to the point.
+- Prefix everything you post to GitHub with the robot emoji 🤖 as its first
+  character: pull-request and issue comments, pull-request reviews (including
+  inline review comments), and the body of issues you edit. This does not apply
+  to PR titles, which use `[AI]` as above, nor to commit messages.
