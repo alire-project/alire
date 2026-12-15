@@ -4,7 +4,7 @@ version = "0.1.0"
 licenses = "GPL-3.0-only"
 maintainers = ["example@example.com"]
 maintainers-logins = ["mylogin"]
-tags = ["an-extremely-long-tag-name-for-testing"]
+tags = ["an-extremely-long-tag-name-for-testing-purposes"]
 
 [origin]
 url = "file:."
